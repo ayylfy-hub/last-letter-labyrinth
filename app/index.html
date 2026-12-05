@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Last Letter Labyrinth — the 90-second word-chain maze</title>
+<meta name="description" content="Every word must start with the last letter of the word before it. Chain fast, dodge trap letters, chase the streak.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0a24;--panel:#1b1540;--panel2:#241b52;--ink:#f4f1ff;--muted:#b9b0e8;--gold:#ffc94d;--pink:#ff5d8f;--teal:#2ee6c8;--violet:#8b6cff;--red:#ff5470;--good:#3dff9a}
+html,body{min-height:100%}
+body{font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(1100px 700px at 85% -10%,#3a2470 0%,transparent 55%),radial-gradient(900px 650px at -10% 110%,#123a5e 0%,transparent 55%),var(--bg);color:var(--ink);overflow-x:hidden}
+.maze{position:fixed;inset:0;opacity:.16;pointer-events:none;background:
+ repeating-linear-gradient(0deg,transparent 0 46px,#8b6cff 46px 48px,transparent 48px 96px),
+ repeating-linear-gradient(90deg,transparent 0 46px,#2ee6c8 46px 48px,transparent 48px 96px);
+ -webkit-mask-image:radial-gradient(80% 70% at 50% 40%,#000 30%,transparent 100%);mask-image:radial-gradient(80% 70% at 50% 40%,#000 30%,transparent 100%)}
+.float-letter{position:fixed;font-weight:900;color:#ffffff14;pointer-events:none;animation:drift 9s ease-in-out infinite alternate;user-select:none}
+@keyframes drift{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-34px) rotate(7deg)}}
+.wrap{position:relative;max-width:880px;margin:0 auto;padding:22px 16px 48px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.brand{font-weight:900;letter-spacing:.14em;font-size:13px;color:var(--muted)}
+.brand b{color:var(--gold)}
+.icon-btn{background:var(--panel);color:var(--ink);border:2px solid #ffffff22;border-radius:14px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer}
+.icon-btn:hover{border-color:var(--teal)}
+.screen{display:none}
+.screen.active{display:block;animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.hero{text-align:center;padding:34px 10px 8px}
+.kicker{display:inline-block;background:#ffc94d22;color:var(--gold);border:1.5px solid #ffc94d66;padding:6px 14px;border-radius:999px;font-weight:900;letter-spacing:.16em;font-size:12px}
+h1{font-size:clamp(44px,9vw,84px);line-height:.98;font-weight:1000;letter-spacing:-.02em;margin:18px 0 6px;text-shadow:0 6px 0 #00000055}
+h1 .last{background:linear-gradient(92deg,var(--gold),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 .lab{background:linear-gradient(92deg,var(--teal),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{font-size:clamp(17px,3.4vw,22px);color:var(--muted);max-width:620px;margin:10px auto 0;line-height:1.45}
+.tagline b{color:var(--ink)}
+.demo-chain{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:26px auto 6px}
+.tile{background:linear-gradient(160deg,var(--panel2),var(--panel));border:2px solid #ffffff2a;border-bottom:5px solid #00000066;border-radius:16px;padding:12px 16px;font-weight:1000;font-size:clamp(17px,4vw,24px);letter-spacing:.06em;box-shadow:0 10px 24px #0008}
+.tile em{font-style:normal;color:var(--gold)}
+.tile.hot{border-color:var(--gold);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07) rotate(-1deg)}}
+.arrow{color:var(--teal);font-weight:1000;font-size:22px}
+.cta-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:28px 0 10px}
+.btn{font:inherit;font-weight:1000;font-size:20px;border:0;border-radius:18px;padding:17px 34px;cursor:pointer;color:#22103a;background:linear-gradient(160deg,#ffe08a,var(--gold));box-shadow:0 7px 0 #b57e12,0 16px 30px #0009;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translateY(-2px) scale(1.02)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b57e12}
+.btn.secondary{background:var(--panel2);color:var(--ink);box-shadow:0 7px 0 #0a0620,0 16px 30px #0009;border:2px solid #ffffff2a}
+.best{color:var(--muted);font-weight:800;margin-top:14px}
+.best b{color:var(--gold)}
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:34px 0 6px}
+.feature{background:#ffffff0d;border:1.5px solid #ffffff1f;border-radius:20px;padding:18px;text-align:left}
+.feature .big{font-size:30px;margin-bottom:8px}
+.feature h3{font-size:17px;margin-bottom:5px}
+.feature p{color:var(--muted);line-height:1.45;font-size:15px}
+.panel{background:linear-gradient(170deg,#221a52ee,#171038f2);border:2px solid #ffffff24;border-radius:26px;padding:26px;box-shadow:0 24px 60px #000a}
+.panel h2{font-size:32px;margin-bottom:14px}
+.rules{list-style:none;display:grid;gap:13px;color:var(--muted);font-size:17px;line-height:1.5}
+.rules b{color:var(--ink)}
+.rules .n{display:inline-flex;width:28px;height:28px;border-radius:9px;background:var(--violet);color:#fff;font-weight:1000;align-items:center;justify-content:center;margin-right:9px;vertical-align:-6px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#ffffff0d;border:1.5px solid #ffffff20;border-radius:18px;padding:11px 8px;text-align:center}
+.stat .label{font-size:11px;font-weight:900;letter-spacing:.15em;color:var(--muted)}
+.stat .value{font-size:clamp(21px,5vw,30px);font-weight:1000;line-height:1.15}
+.stat .value.gold{color:var(--gold)}.stat .value.teal{color:var(--teal)}.stat .value.pink{color:var(--pink)}
+.hearts{font-size:clamp(18px,4.6vw,26px);letter-spacing:2px}
+.timer-track{height:16px;background:#00000066;border:1.5px solid #ffffff26;border-radius:999px;overflow:hidden;margin-bottom:16px}
+.timer-fill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .2s linear}
+.timer-fill.low{background:linear-gradient(90deg,var(--red),var(--pink));animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{filter:brightness(1.6)}}
+.trap{display:none;background:#ff547026;border:2px dashed var(--red);color:#ffd7de;border-radius:16px;padding:12px 16px;font-weight:900;text-align:center;margin-bottom:14px;font-size:17px}
+.trap.on{display:block;animation:rise .35s}
+.trap b{color:#fff;background:var(--red);border-radius:8px;padding:1px 10px}
+.chain{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:52px;margin-bottom:16px}
+.chain .tile{padding:9px 13px;font-size:18px}
+.chain .tile em{color:var(--gold)}
+.chain .tile:first-child em{color:var(--teal)}
+.chain .tile:first-child em:last-child{color:var(--gold)}
+.prompt{text-align:center;margin:6px 0 16px}
+.prompt .must{color:var(--muted);font-weight:900;letter-spacing:.14em;font-size:13px}
+.need-letter{display:inline-flex;width:96px;height:96px;border-radius:26px;background:linear-gradient(160deg,#ffe08a,var(--gold));color:#22103a;font-size:64px;font-weight:1000;align-items:center;justify-content:center;box-shadow:0 8px 0 #b57e12,0 20px 40px #000a;margin:10px auto 4px;animation:pulse 1.2s ease-in-out infinite}
+.prompt .prev{color:var(--muted);font-size:17px}
+.prompt .prev b{color:var(--ink);text-transform:uppercase;letter-spacing:.05em}
+.input-row{display:flex;gap:10px}
+#wordInput{flex:1;min-width:0;font:inherit;font-size:clamp(22px,6vw,32px);font-weight:1000;letter-spacing:.08em;text-transform:uppercase;text-align:center;color:var(--ink);background:#0a0620;border:3px solid var(--violet);border-radius:18px;padding:16px 10px;outline:none}
+#wordInput:focus{border-color:var(--gold);box-shadow:0 0 0 5px #ffc94d33}
+#wordInput::placeholder{color:#6f64b8;font-size:19px;letter-spacing:.02em;text-transform:none}
+.submit-btn{font:inherit;font-weight:1000;font-size:20px;border:0;border-radius:18px;padding:0 28px;cursor:pointer;color:#06281e;background:linear-gradient(160deg,#7dffce,var(--teal));box-shadow:0 6px 0 #0d7a64}
+.submit-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #0d7a64}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-11px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
+.feedback{min-height:34px;text-align:center;font-weight:1000;font-size:19px;margin:14px 0 4px}
+.feedback.good{color:var(--good)}.feedback.bad{color:var(--red)}.feedback.info{color:var(--gold)}
+.tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.tool-btn{font:inherit;font-weight:900;background:var(--panel2);color:var(--ink);border:2px solid #ffffff2a;border-radius:14px;padding:11px 18px;cursor:pointer}
+.tool-btn:hover{border-color:var(--gold)}
+.tool-btn:disabled{opacity:.4;cursor:not-allowed}
+.float-score{position:fixed;font-weight:1000;font-size:30px;color:var(--gold);pointer-events:none;text-shadow:0 3px 0 #000a;animation:floatUp 1.05s ease-out forwards;z-index:50}
+@keyframes floatUp{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-92px) scale(1.35) rotate(-4deg)}}
+.confetti{position:fixed;width:11px;height:16px;pointer-events:none;z-index:49;animation:fall 1.5s ease-in forwards}
+@keyframes fall{to{transform:translateY(46vh) rotate(640deg);opacity:0}}
+.overlay{position:fixed;inset:0;background:#07041add;display:none;align-items:center;justify-content:center;padding:18px;z-index:60}
+.overlay.on{display:flex}
+.overlay .panel{max-width:560px;width:100%;max-height:92vh;overflow:auto}
+.gameover{text-align:center}
+.gameover .final{font-size:clamp(56px,13vw,92px);font-weight:1000;color:var(--gold);line-height:1;text-shadow:0 6px 0 #0008}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:24px 0}
+.new-best{display:none;background:#ffc94d26;border:2px solid var(--gold);color:var(--gold);font-weight:1000;border-radius:14px;padding:10px;margin:14px auto;max-width:360px}
+.new-best.on{display:block}
+footer{text-align:center;color:#7d72c4;font-size:14px;margin-top:30px;line-height:1.6}
+@media(max-width:560px){.hud{grid-template-columns:repeat(2,1fr)}.input-row{flex-direction:column}.submit-btn{padding:16px}.panel{padding:20px}.hero{padding-top:18px}}
+</style>
+</head>
+<body>
+<div class="maze" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">LAST LETTER <b>LABYRINTH</b></div>
+    <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle sound">🔊 Sound on</button>
+  </div>
+
+  <!-- TITLE -->
+  <section class="screen active" id="titleScreen">
+    <div class="hero">
+      <span class="kicker">⏱ 90 SECONDS · ONE CHAIN · NO DEAD ENDS</span>
+      <h1><span class="last">LAST LETTER</span><br><span class="lab">LABYRINTH</span></h1>
+      <p class="tagline">Every word you play must <b>start with the last letter</b> of the word before it. Chain fast, dodge the trap letters, and don't let the maze eat your hearts.</p>
+      <div class="demo-chain" aria-hidden="true">
+        <span class="tile">DRAGO<em>N</em></span><span class="arrow">→</span>
+        <span class="tile"><em>N</em>EBUL<em>A</em></span><span class="arrow">→</span>
+        <span class="tile hot"><em>A</em>TLAS</span><span class="arrow">→</span>
+        <span class="tile">?</span>
+      </div>
+      <div class="cta-row">
+        <button class="btn" id="playBtn" type="button">▶ &nbsp;Enter the maze</button>
+        <button class="btn secondary" id="howBtn" type="button">How to play</button>
+      </div>
+      <p class="best" id="bestLine">No runs yet — set the first record.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature"><div class="big">🔥</div><h3>Streak multiplier</h3><p>Chain words without a miss to raise your multiplier up to ×5.</p></div>
+      <div class="feature"><div class="big">💎</div><h3>Rare-letter loot</h3><p>Words with J, Q, X or Z pay a fat bonus. Long words pay even more.</p></div>
+      <div class="feature"><div class="big">🪤</div><h3>Trap rounds</h3><p>From level 2, some rounds ban a letter. Use it and you lose a heart.</p></div>
+      <div class="feature"><div class="big">❤️</div><h3>Three hearts</h3><p>Wrong letter, fake word, repeat word — each mistake costs a heart.</p></div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="gameScreen">
+    <div class="hud">
+      <div class="stat"><div class="label">SCORE</div><div class="value gold" id="scoreVal">0</div></div>
+      <div class="stat"><div class="label">TIME</div><div class="value teal" id="timeVal">90</div></div>
+      <div class="stat"><div class="label">STREAK</div><div class="value pink" id="streakVal">🔥 ×1</div></div>
+      <div class="stat"><div class="label">HEARTS · LEVEL <span id="levelVal">1</span></div><div class="hearts" id="heartsVal">❤️❤️❤️</div></div>
+    </div>
+    <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="trap" id="trapBox">🪤 TRAP ROUND — your word must <b>NOT</b> contain the letter <b id="trapLetter">E</b></div>
+    <div class="panel">
+      <div class="chain" id="chainBox" aria-live="polite"></div>
+      <div class="prompt">
+        <div class="must">YOUR WORD MUST START WITH</div>
+        <div class="need-letter" id="needLetter">N</div>
+        <div class="prev">…the last letter of <b id="prevWord">dragon</b></div>
+      </div>
+      <form class="input-row" id="wordForm">
+        <input id="wordInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Type a word, press Enter…" aria-label="Your next word">
+        <button class="submit-btn" type="submit">Play →</button>
+      </form>
+      <div class="feedback info" id="feedback">The maze is listening…</div>
+      <div class="tools">
+        <button class="tool-btn" id="hintBtn" type="button">💡 Hint (<span id="hintCount">3</span>)</button>
+        <button class="tool-btn" id="pauseBtn" type="button">⏸ Pause</button>
+        <button class="tool-btn" id="quitBtn" type="button">🏳 Give up</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME OVER -->
+  <section class="screen" id="overScreen">
+    <div class="panel gameover">
+      <span class="kicker" id="overKicker">THE MAZE WINS THIS TIME</span>
+      <h2 style="margin-top:14px">Final score</h2>
+      <div class="final" id="finalScore">0</div>
+      <div class="new-best" id="newBest">🏆 NEW PERSONAL BEST!</div>
+      <div class="summary">
+        <div class="stat"><div class="label">WORDS CHAINED</div><div class="value teal" id="sumWords">0</div></div>
+        <div class="stat"><div class="label">BEST STREAK</div><div class="value pink" id="sumStreak">0</div></div>
+        <div class="stat"><div class="label">LONGEST WORD</div><div class="value gold" id="sumLongest" style="font-size:22px;text-transform:uppercase">—</div></div>
+        <div class="stat"><div class="label">LEVEL REACHED</div><div class="value" id="sumLevel">1</div></div>
+      </div>
+      <p class="tagline" id="overChain" style="font-size:16px"></p>
+      <div class="cta-row">
+        <button class="btn" id="againBtn" type="button">↻ &nbsp;Run it again</button>
+        <button class="btn secondary" id="homeBtn" type="button">Title screen</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>Built for keyboard &amp; touch · works fully offline · your best score stays on this device</footer>
+</div>
+
+<!-- HOW TO / PAUSE -->
+<div class="overlay" id="howOverlay" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+  <div class="panel">
+    <h2 id="howTitle">How to play 🧩</h2>
+    <ul class="rules">
+      <li><span class="n">1</span><b>Follow the last letter.</b> If the maze shows DRAGO<b>N</b>, your word must start with <b>N</b> — like NEBULA. Then the next word starts with A.</li>
+      <li><span class="n">2</span><b>Real words only, 3+ letters.</b> The built-in dictionary judges every word. No repeats in the same run.</li>
+      <li><span class="n">3</span><b>Beat the clock.</b> You get 90 seconds. Every correct word adds +2 seconds, levelling up adds +8.</li>
+      <li><span class="n">4</span><b>Chase the bonuses.</b> Long words and rare letters (J, Q, X, Z) score extra, and clean streaks multiply everything up to ×5.</li>
+      <li><span class="n">5</span><b>Dodge the traps.</b> From level 2, trap rounds ban one letter. Sneak it in and you lose a heart — three mistakes end the run.</li>
+      <li><span class="n">6</span><b>Stuck?</b> You have 3 hints per run. A hint reveals a word that fits — but it breaks your streak.</li>
+    </ul>
+    <div class="cta-row"><button class="btn" id="howCloseBtn" type="button">Got it — let's play</button></div>
+  </div>
+</div>
+<div class="overlay" id="pauseOverlay" role="dialog" aria-modal="true">
+  <div class="panel gameover">
+    <h2>⏸ Paused</h2>
+    <p class="tagline">The maze waits. Your chain is safe.</p>
+    <div class="cta-row">
+      <button class="btn" id="resumeBtn" type="button">▶ Resume</button>
+      <button class="btn secondary" id="pauseQuitBtn" type="button">Give up</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* Built-in dictionary: common English words, grouped for readability. */
+const WORD_TEXT = `
+apple anchor animal arrow artist autumn avenue award angel angle ankle answer apron arch arena argue armor aroma arrive artist aspect atlas attack attic audio audit aunt author autumn avenue avocado awake award aware awful axis
+baby bacon badge bagel baker balance balloon bamboo banana bandage banjo bank banner bargain barrel basket battle beacon beach beard beast beauty beaver become beetle beggar behave behind belief bell belly below belt bench berry beside betray better between beyond bicycle blanket blast blaze blend bless blind block blood bloom blossom blouse board boat bonus book boost boot border borrow boss bottle bottom bounce brain branch brave bread break breeze brick bridge bright bring broad broken brook broom brother brown brush bubble bucket budget buffalo build bulb bulk bullet bundle burden burger burn burst bury bus bush business butter button buyer
+cabin cable cactus cage cake calm camel camera camp canal candle candy cannon canvas canyon captain caramel carbon carpet carrot carry castle casual catch cattle cave cedar ceiling celery cement census center cereal chain chair chalk champion chance change chaos chapter charge charm chart chase cheap check cheese cherry chest chicken chief child chimney choice choose circle circus citizen civil claim class claw clay clean clear clerk clever click cliff climb clock close cloth cloud clown club coach coast cobra coconut coffee coin cold collar collect colony color column combat comedy comfort comic common company compass concert conduct confirm congress connect consent consist contact contain content contest context control cook cookie cool copper copy coral corn corner correct cosmic costume cottage cotton couch count county couple course cousin cover coyote crack craft crane crash crater crawl crazy cream credit creek crew cricket crime crisp critic crop cross crowd crown crucial cruise crumb crush crystal culture cupboard curious current curtain curve cushion custom cycle
+daily dairy daisy damage dance danger dare dark dawn deadline deal debate debris decade decide declare decorate deep deer defeat defend define degree delay deliver delta demand dense dental depart depend deposit depth deputy derive desert design desk detail detect develop device devote diagram dial diamond diary dice diesel diet differ digest digital dignity dinner dinosaur direct dirt disco discuss disease dish dismiss display distance ditch dive divide doctor dog doll dolphin domain donate donkey donor door dose double dove dozen draft dragon drain drama drape draw dream dress drift drill drink drive drop drum dry duck dune dust duty dwarf dynamic
+eager eagle early earn earth easel east easy echo ecology economy edge edit educate effort either elbow elder elect elegant element elephant elevator elite else embark ember emerge emit empire employ empty enable enact end energy engine enjoy enough enter entire entry envelope episode equal equip era error erupt escape essay estate ethics evening event every exact exam example excess exchange excite excuse execute exercise exhibit exile exist exit exotic expand expect expert explain explode export expose express extend extra eye
+fabric face factor factory fade faint fairy faith falcon fall false fame family famous fancy farm fashion fatal fate father fault favor feast feather feature february federal fee feed feel fellow fence festival fetch fever fiber fiction field fierce figure file film filter final finance finger finish fire firm first fiscal fish fitness flag flame flash flat flavor flee fleet flesh flight float flock flood floor flour flow fluent flute fly foam focus fog foil fold folk follow fond food fool foot force forest forget fork formal format former fortune forum forward fossil foster found fountain fox fraction fragile frame free freeze frequent fresh friend frog front frost fruit fuel full fun funny fur furniture future
+galaxy gallery game gap garage garden garlic garment gasp gate gather gauge gaze gear gem general genius gentle genuine gesture ghost giant gift giggle ginger giraffe girl give glacier glance glare glass glide glimpse globe glory glove glow glue goat goblet god gold golf gondola good goose gorge gorilla gospel gossip govern gown grab grace grade grain grand grant grape graph grasp grass gravity gray great greed green greet grid grief grill grin grip grit grocery ground group grove grow guard guess guest guide guild guilt guitar gum gun gust gym
+habit hair half hall hammer hamster hand handle hang happen happy harbor hard harm harvest hat hatch have hawk hazard head health heart hearth heaven heavy hedge heel height heir helicopter hello helmet help hen herb herd here hero hesitate hidden high highway hill hint hip hire history hit hobby hockey hold hole holiday hollow home honey honor hook hope horizon horn horror horse hose hospital host hotel hound hour house hover howl hub huge human humble humor hunt hurry hurt husband hut hybrid hymn
+ice icon idea ideal identify idle idol ignore ill image imagine immense immune impact import impose improve impulse inch income index indoor infant infect inform ingredient initial injury inner input insect inside insist inspect inspire install instant insult intact intake integer intend intense interact interest intern interpret interval invade invent invest invite involve iron island issue item ivory
+jacket jaguar jam january jar jazz jeans jelly jewel job join joint joke journal journey joy judge juice jump jungle junior junk just
+kangaroo keen keep kernel kettle key kick kid kidney kind kingdom kiss kit kitchen kite kitten knee kneel knife knock knot know koala
+label labor lace lack ladder lady lagoon lake lamp lance land lane language lantern lap large laser last late laugh laundry lava law lawn lawsuit layer lazy lead leaf league lean learn leather leave lecture ledger leek left leg legal legend leisure lemon lend lens leopard lesson letter level lever liberty library license lick lid life lift light lightning like limb limit linen link lion lip liquid list listen little live lizard load loan lobster local locate lock lodge log logic lonely long look loop loose lord lose loss lot loud lounge love loyal luck luggage lumber lunar lunch lung luxury lyric
+machine mad magic magnet maid mail main major make mammal manage manner mansion manual maple marble march margin marine market marriage mask mass master match mate math matter maximum maze meadow meal mean measure meat mechanic medal media melt member memory mental mention mentor menu mercy merge merit merry metal meter method middle might mild mile milk mill mimic mind mine minimum minor mint minute miracle mirror misery miss mistake mix mobile mock model modern modest moment monitor monkey monster month mood moon moral morning mosquito mother motion motor mount mouse mouth move movie much mud muffin mule museum mushroom music must mutual mystery myth
+nail name napkin narrow nation native nature navy near neat neck need negative neglect neighbor neither neon nephew nerve nest net neutral never new next nice niche night noble noise nominee noodle noon nor normal north nose notable note nothing notice notion novel now nuclear number nurse nut
+oak obey object obligate observe obtain obvious ocean octopus odd offer office often oil old olive olympic omit once one onion online only open opera opinion oppose optic option orange orbit orchard order organ origin orphan other otter ounce outcome outer outfit output outside oven over owl own owner oxygen oyster
+pace pack paddle page pain paint pair palace palm panda panel panic paper parade parcel pardon parent park parrot part party pass pasta paste patch path patient patrol pattern pause pave paw pay peace peach peak peanut pear pearl peasant pebble pecan pedal peer pen pencil people pepper perfect perform perfume perhaps period permit person pest pet phone photo piano pick picnic picture pie piece pig pigeon pile pilot pine pink pioneer pipe pirate pitch pizza place plain plan plane planet plant plastic plate play plaza please pledge plenty plot plug plum plunge plus pocket poem poet point polar police polish polite poll pond pony pool poor popular portion pose position possess post potato pottery pouch pound pour powder power praise pray predict prefer premise prepare present pretty prevent price pride priest primary prime prince print prior prison private prize problem process produce profit program project promise prompt proof proper property prosper protect proud prove prune public pudding puff pull pulp pulse pumpkin punch pupil puppy purchase pure purple purse push put puzzle pyramid
+quail quake quality quantum quarrel quarry quarter quartz queen query quest question queue quick quiet quilt quit quiz quota quote
+rabbit raccoon race radar radio rail rain raise rally ramp ranch random range rapid rare rate rather raven raw reach react read ready real realm reap reason rebel recall receive recent recipe record recycle reduce reef refer reflect reform refuge refuse regard region regret regular rehearse reign relax release relief rely remain remark remedy remember remind remote remove render rent repair repeat replace reply report rescue resemble reserve resign resist resort resource respect respond rest restore result resume retain retire return reunion reveal revenue review reward rhyme rhythm rib ribbon rice rich rid ride ridge rifle right rigid ring rinse riot ripe ripple rise risk rival river road roam roar roast robe robot robust rocket rocky role roll roof rookie room root rope rose rotate rough round route royal rub rude rug rule run rural rush rust
+saddle safe sail saint salad salmon salon salt salute same sample sand sapphire satellite sauce save say scale scan scare scene scheme school science scissors score scout scrap screen script scrub sea search season seat second secret section secure seed seek seem segment select sell seminar send senior sense sentence separate series serious serve session set settle seven several shade shadow shaft shake shallow share shark sharp shave shear shed sheep sheet shelf shell sheriff shield shift shine ship shirt shock shoe shoot shop shore short shout show shower shrimp shrug shut shy sick side sigh sight sign signal silence silk silly silver similar simple since sing single sink sir sister site six size skate sketch ski skill skin skirt sky slab slam sleep slice slide slim slip slogan slope slot slow small smart smell smile smoke smooth snack snail snake snap snow soap soccer social sock soda sofa soft soil solar soldier solid solution solve some son song soon sorrow sort soul sound soup source south space spare spark speak special speed spell spend sphere spice spider spike spin spirit split spoke sponsor spoon sport spot spray spread spring square squeeze squirrel stable stack stadium staff stage stair stamp stand star stare start state station statue stay steady steak steal steam steel steep steer stem step stick still sting stir stock stomach stone stool stop store storm story stove straight strange strap straw stream street stress stretch strict strike string strip stroke strong structure struggle student studio study stuff style subject submit suburb succeed such sudden suffer sugar suit summer summit sun super supper supply supreme sure surface surge surprise surround survey survive suspect sustain swallow swamp swap swarm swear sweat sweep sweet swell swift swim swing switch sword symbol symptom syrup system
+table tackle tactic tail take tale talent talk tall tame tank tape target task taste tattoo taxi tea teach team tear tease technical teen temple tempo tenant tend tennis tent term terrace test text thank theater their theme theory therapy there thick thief thin thing think third thorn thorough thought thousand thread threat three thrill thrive throat throne throw thumb thunder ticket tide tiger tight tile till timber time tin tiny tip tire tissue title toast today toddler toe together tomato tomorrow tone tongue tonight tool tooth top topic torch tornado tortoise toss total touch tough tour toward tower town toy trace track trade traffic trail train transfer trap travel tray treasure treat tree tremble trench trend trial tribe trick trigger trim trio trip troop trouble truck true trumpet trust truth try tube tuna tune tunnel turkey turn turtle tutor twelve twenty twice twin twist two type typical
+ugly umbrella unable uncle uncover under undo unfair unfold uniform union unique unit universe unknown unlock until unusual update upgrade uphold upper upset urban urge usage use usual utility utmost
+vacant vacuum vague valley valve van vanish vapor variety various vase vast vault vegetable vehicle velvet vendor venture venue verb verdict version very vessel veteran via vibrant vice victory video view village vine vintage vinyl violin virtual virus visible vision visit visual vital vivid vocal voice volcano volume vote voyage
+wade wage wagon waist wait wake walk wall walnut wander want war ward warm warn warp wash waste watch water wave wax way weak wealth weapon wear weather weave web wedding wedge weed week weigh weird welcome weld welfare well west wet whale what wheat wheel when where whip whisper whistle white whole wide wife wild will win window wine wing wink winner winter wipe wire wisdom wise wish wit withdraw witness wolf woman wonder wood wool word work world worry worth wrap wreck wrestle wrist write wrong
+xray xenon xerox
+yacht yard yarn yawn year yeast yellow yes yesterday yet yield yoga yogurt yolk young youth
+zebra zenith zero zest zigzag zinc zip zone zoo zoom
+`;
+const DICTIONARY = new Set(WORD_TEXT.split(/\s+/).filter(Boolean));
+const BY_START = {};
+for (const w of DICTIONARY) (BY_START[w[0]] ||= []).push(w);
+const SEEDS = ["dragon","planet","jungle","castle","rocket","meadow","harbor","velvet","wizard","banana","nebula","pirate","saffron","tundra","quiver","zephyr","lantern","octopus","penguin","volcano"];
+const TRAP_LETTERS = "earstionl";
+const $ = id => document.getElementById(id);
+const els = {title:$("titleScreen"),game:$("gameScreen"),over:$("overScreen"),score:$("scoreVal"),time:$("timeVal"),streak:$("streakVal"),hearts:$("heartsVal"),level:$("levelVal"),fill:$("timerFill"),trap:$("trapBox"),trapLetter:$("trapLetter"),chain:$("chainBox"),need:$("needLetter"),prev:$("prevWord"),form:$("wordForm"),input:$("wordInput"),feedback:$("feedback"),hint:$("hintBtn"),hintCount:$("hintCount"),best:$("bestLine")};
+let state = null, timerId = null, audioCtx = null, soundOn = true;
+
+function show(screen){ for (const s of [els.title,els.game,els.over]) s.classList.toggle("active", s===screen); window.scrollTo({top:0,behavior:"smooth"}); }
+function bestScore(){ try { return Number(localStorage.getItem("lll-best")||0); } catch(e){ return 0; } }
+function renderBest(){ const b = bestScore(); els.best.innerHTML = b ? "🏆 Your best run: <b>" + b.toLocaleString() + "</b> points — beat it." : "No runs yet — set the first record."; }
+function beep(freq, dur, type){
+  if (!soundOn) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.16, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+function jingle(good){ if (good){ beep(660,.12); setTimeout(()=>beep(880,.14),90); setTimeout(()=>beep(1180,.18),190); } else { beep(180,.28,"sawtooth"); } }
+function multiplier(){ return Math.min(5, 1 + Math.floor(state.streak / 4)); }
+function needLetter(){ const last = state.chain[state.chain.length-1]; return last[last.length-1]; }
+function setFeedback(msg, kind){ els.feedback.textContent = msg; els.feedback.className = "feedback " + kind; }
+function render(){
+  els.score.textContent = state.score.toLocaleString();
+  els.time.textContent = Math.max(0, Math.ceil(state.timeLeft));
+  els.streak.textContent = "🔥 ×" + multiplier() + (state.streak ? " · " + state.streak : "");
+  els.hearts.textContent = "❤️".repeat(state.hearts) + "🖤".repeat(Math.max(0, 3 - state.hearts));
+  els.level.textContent = state.level;
+  els.fill.style.width = Math.max(0, Math.min(100, state.timeLeft / 90 * 100)) + "%";
+  els.fill.classList.toggle("low", state.timeLeft <= 12);
+  els.trap.classList.toggle("on", !!state.trap);
+  if (state.trap) els.trapLetter.textContent = state.trap.toUpperCase();
+  els.hintCount.textContent = state.hints;
+  els.hint.disabled = state.hints <= 0;
+  const need = needLetter();
+  els.need.textContent = need.toUpperCase();
+  els.prev.textContent = state.chain[state.chain.length-1];
+  els.input.placeholder = "A word starting with " + need.toUpperCase() + "…";
+  els.chain.innerHTML = state.chain.slice(-9).map((w,i,arr) => {
+    const first = w[0].toUpperCase(), rest = w.slice(1,-1).toUpperCase(), last = w[w.length-1].toUpperCase();
+    return '<span class="tile"><em>' + first + '</em>' + rest + '<em>' + last + '</em></span>' + (i < arr.length-1 ? '<span class="arrow">→</span>' : '');
+  }).join("");
+}
+function maybeTrap(){
+  state.trap = null;
+  if (state.level >= 2 && Math.random() < 0.30) {
+    const need = needLetter();
+    const options = [...TRAP_LETTERS].filter(c => c !== need && (BY_START[need]||[]).some(w => !w.includes(c) && !state.used.has(w)));
+    if (options.length) state.trap = options[Math.floor(Math.random()*options.length)];
+  }
+}
+function startGame(){
+  const seed = SEEDS[Math.floor(Math.random()*SEEDS.length)];
+  state = {score:0, timeLeft:90, hearts:3, streak:0, bestStreak:0, level:1, wordsThisLevel:0, hints:3, chain:[seed], used:new Set([seed]), trap:null, longest:seed, playing:true, paused:false};
+  show(els.game); render();
+  setFeedback("The maze gave you " + seed.toUpperCase() + " — now chain from " + needLetter().toUpperCase() + "!", "info");
+  els.input.value = ""; els.input.focus();
+  clearInterval(timerId);
+  timerId = setInterval(tick, 200);
+}
+function tick(){
+  if (!state || !state.playing || state.paused) return;
+  state.timeLeft -= 0.2;
+  if (state.timeLeft <= 0){ state.timeLeft = 0; render(); endGame("⏰ TIME'S UP — THE MAZE KEEPS THE REST"); return; }
+  render();
+}
+function floatScore(points){
+  const el = document.createElement("div");
+  el.className = "float-score"; el.textContent = "+" + points;
+  const r = els.input.getBoundingClientRect();
+  el.style.left = (r.left + r.width/2 - 30) + "px"; el.style.top = (r.top - 10) + "px";
+  document.body.appendChild(el); setTimeout(()=>el.remove(), 1100);
+}
+function confetti(){
+  const colors = ["#ffc94d","#ff5d8f","#2ee6c8","#8b6cff"];
+  for (let i=0;i<26;i++){
+    const c = document.createElement("div"); c.className = "confetti";
+    c.style.left = (18 + Math.random()*64) + "vw"; c.style.top = "12vh";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDelay = (Math.random()*.25) + "s";
+    document.body.appendChild(c); setTimeout(()=>c.remove(), 1900);
+  }
+}
+function fail(reason){
+  state.hearts--; state.streak = 0; jingle(false);
+  els.input.classList.remove("shake"); void els.input.offsetWidth; els.input.classList.add("shake");
+  render();
+  if (state.hearts <= 0){ endGame("💔 OUT OF HEARTS — THE MAZE WINS"); return; }
+  setFeedback(reason + "  (" + state.hearts + (state.hearts===1 ? " heart" : " hearts") + " left)", "bad");
+  els.input.select();
+}
+function submitWord(raw){
+  if (!state || !state.playing || state.paused) return;
+  const word = raw.trim().toLowerCase();
+  const need = needLetter();
+  if (!word) return;
+  if (word.length < 3) return fail("Too short — words need at least 3 letters.");
+  if (!/^[a-z]+$/.test(word)) return fail("Letters only, explorer — no numbers or symbols.");
+  if (word[0] !== need) return fail("Wrong door! It must start with " + need.toUpperCase() + ", the last letter of " + state.chain[state.chain.length-1].toUpperCase() + ".");
+  if (state.trap && word.includes(state.trap)) return fail("🪤 Trap sprung! This round bans the letter " + state.trap.toUpperCase() + ".");
+  if (state.used.has(word)) return fail("Already chained — the maze never revisits a word.");
+  if (!DICTIONARY.has(word)) return fail("“" + word.toUpperCase() + "” isn't in the maze dictionary. Try a common English word.");
+
+  const rare = [...word].filter(c => "jqxz".includes(c)).length;
+  let points = word.length * 10 + rare * 25;
+  if (word.length >= 7) points += 50;
+  if (word.length >= 9) points += 100;
+  points *= multiplier();
+  state.score += points;
+  state.streak++; state.bestStreak = Math.max(state.bestStreak, state.streak);
+  state.chain.push(word); state.used.add(word);
+  if (word.length > state.longest.length) state.longest = word;
+  state.timeLeft = Math.min(90, state.timeLeft + 2);
+  state.wordsThisLevel++;
+  let levelMsg = "";
+  if (state.wordsThisLevel >= 8){
+    state.level++; state.wordsThisLevel = 0; state.timeLeft = Math.min(90, state.timeLeft + 8);
+    levelMsg = "  ⬆ LEVEL " + state.level + " (+8s, traps may appear!)"; confetti();
+  }
+  maybeTrap(); render(); floatScore(points); jingle(true);
+  const bonus = rare ? " 💎 rare-letter bonus!" : (word.length >= 7 ? " 🌟 long-word bonus!" : "");
+  setFeedback("✅ " + word.toUpperCase() + " +" + points + bonus + levelMsg, "good");
+  els.input.value = ""; els.input.focus();
+}
+function endGame(kicker){
+  if (!state.playing) return;
+  state.playing = false; clearInterval(timerId);
+  const prevBest = bestScore(), isBest = state.score > prevBest;
+  if (isBest){ try { localStorage.setItem("lll-best", String(state.score)); } catch(e){} }
+  $("overKicker").textContent = kicker;
+  $("finalScore").textContent = state.score.toLocaleString();
+  $("newBest").classList.toggle("on", isBest && state.score > 0);
+  $("sumWords").textContent = state.chain.length - 1;
+  $("sumStreak").textContent = state.bestStreak;
+  $("sumLongest").textContent = state.longest;
+  $("sumLevel").textContent = state.level;
+  $("overChain").textContent = "Your chain: " + state.chain.map(w => w.toUpperCase()).join(" → ");
+  renderBest(); show(els.over);
+  if (state.score > 0) confetti();
+}
+els.form.addEventListener("submit", e => { e.preventDefault(); submitWord(els.input.value); });
+$("playBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+$("homeBtn").addEventListener("click", () => show(els.title));
+$("howBtn").addEventListener("click", () => $("howOverlay").classList.add("on"));
+$("howCloseBtn").addEventListener("click", () => { $("howOverlay").classList.remove("on"); startGame(); });
+$("quitBtn").addEventListener("click", () => endGame("🏳 YOU LEFT THE MAZE"));
+$("pauseBtn").addEventListener("click", () => { if (state){ state.paused = true; $("pauseOverlay").classList.add("on"); } });
+$("resumeBtn").addEventListener("click", () => { if (state) state.paused = false; $("pauseOverlay").classList.remove("on"); els.input.focus(); });
+$("pauseQuitBtn").addEventListener("click", () => { $("pauseOverlay").classList.remove("on"); if (state) state.paused = false; endGame("🏳 YOU LEFT THE MAZE"); });
+els.hint.addEventListener("click", () => {
+  if (!state || !state.playing || state.hints <= 0) return;
+  const need = needLetter();
+  const candidates = (BY_START[need]||[]).filter(w => !state.used.has(w) && (!state.trap || !w.includes(state.trap)));
+  if (!candidates.length){ setFeedback("No hint survives this trap — trust your instincts!", "info"); return; }
+  const hint = candidates[Math.floor(Math.random()*candidates.length)];
+  state.hints--; state.streak = 0; render();
+  setFeedback("💡 Try " + hint.toUpperCase() + " — streak reset, but the chain lives on.", "info");
+  els.input.value = hint; els.input.focus(); els.input.select();
+});
+$("soundBtn").addEventListener("click", e => { soundOn = !soundOn; e.currentTarget.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off"; if (soundOn) beep(880,.12); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){ $("howOverlay").classList.remove("on"); if (state && state.paused){ state.paused=false; $("pauseOverlay").classList.remove("on"); } }
+});
+/* Decorative drifting letters */
+"LABYRINTHQZX".split("").forEach((ch,i) => {
+  const s = document.createElement("span"); s.className = "float-letter"; s.textContent = ch;
+  s.style.left = (4 + (i*83) % 92) + "vw"; s.style.top = (6 + (i*37) % 82) + "vh";
+  s.style.fontSize = (44 + (i%4)*26) + "px"; s.style.animationDelay = (i*.6) + "s";
+  document.body.appendChild(s);
+});
+renderBest();
+window.__LLL__ = {dictionarySize: DICTIONARY.size, startGame, submitWord, getState: () => state};
+</script>
+</body>
+</html>
