@@ -412,9 +412,12 @@ els.hint.addEventListener("click", () => {
   const need = needLetter();
   const candidates = (BY_START[need]||[]).filter(w => !state.used.has(w) && (!state.trap || !w.includes(state.trap)));
   if (!candidates.length){ setFeedback("No hint survives this trap — trust your instincts!", "info"); return; }
-  const hint = candidates[Math.floor(Math.random()*candidates.length)];
+  // Prefer a longer hint word: it earns the long-word bonus and leaves a
+  // friendlier last letter for the next link in the chain.
+  const ranked = [...candidates].sort((a, b) => b.length - a.length);
+  const hint = ranked[Math.floor(Math.random() * Math.min(5, ranked.length))];
   state.hints--; state.streak = 0; render();
-  setFeedback("💡 Try " + hint.toUpperCase() + " — streak reset, but the chain lives on.", "info");
+  setFeedback("💡 Try " + hint.toUpperCase() + " (" + hint.length + " letters, bonus included) — streak reset, but the chain lives on.", "info");
   els.input.value = hint; els.input.focus(); els.input.select();
 });
 $("soundBtn").addEventListener("click", e => { soundOn = !soundOn; e.currentTarget.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off"; if (soundOn) beep(880,.12); });
