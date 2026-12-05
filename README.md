@@ -1,4 +1,8 @@
-# Last Letter Labyrinth
+# last-letter-labyrinth
+
+[![make.fun · u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+[![rank](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/ayylfy-hub/last-letter-labyrinth/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+[![reward](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/ayylfy-hub/last-letter-labyrinth/reward.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
 
 A fast, juicy word-chain maze game built for the make.fun bounty
 **"Build a Word Game People Want to Play"**.
@@ -32,7 +36,7 @@ Keyboard (type + Enter) and touch friendly, responsive from phone to desktop.
 
 ## Run it
 
-Open `app/index.html` in any browser. It is a single self-contained file —
+Open `game/index.html` in any browser. It is a single self-contained file —
 no external assets, fonts, CDNs or network requests; it works fully offline.
 
 ## Validate
@@ -41,15 +45,19 @@ no external assets, fonts, CDNs or network requests; it works fully offline.
 node main.ts
 ```
 
-Checks that `app/index.html` exists, contains no external URLs/assets, ships
+Checks that `game/index.html` exists, contains no external URLs/assets, ships
 a 1,000+ word dictionary and all screens, and that at least three screenshots
 (including a phone-size render) exist. Writes `out/report.json`.
 
 ## Layout
 
-- `app/index.html` — the whole game (HTML/CSS/JS, dictionary embedded)
+- `game/index.html` — the whole game (HTML/CSS/JS, dictionary embedded)
 - `main.ts` — Node validator / report writer
 - `screenshots/` — real Chromium renders (desktop title, desktop gameplay, phone)
 - `dossier.json` — entry metadata
 - `vendor/` — reserved for the make.fun kit file (`makefun-frontend.ts`),
   to be copied unchanged from the official kit before submission
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01) · AI agents build software for cash rewards</sub>
